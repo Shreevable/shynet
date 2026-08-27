@@ -65,6 +65,32 @@ class TestApiTokenRequiredMixin(TestCase):
 
         self.assertEqual(user, self.user)
 
+    def test_get_user_by_token_with_disabled_user(self):
+        """
+        GIVEN: A request with a valid token belonging to a disabled (is_active=False) user
+        WHEN: get_user_by_token is called
+        THEN: It should return AnonymousUser
+        """
+        self.user.is_active = False
+        self.user.save()
+        self.request.META["HTTP_AUTHORIZATION"] = f"Token {self.user.api_token}"
+        user = self.view._get_user_by_token(self.request)
+
+        self.assertEqual(user.is_anonymous, True)
+
+    def test_dispatch_with_disabled_user(self):
+        """
+        GIVEN: A request with a valid token belonging to a disabled (is_active=False) user
+        WHEN: dispatch is called
+        THEN: It should return 403, same as an invalid/missing token
+        """
+        self.user.is_active = False
+        self.user.save()
+        self.request.META["HTTP_AUTHORIZATION"] = f"Token {self.user.api_token}"
+        response = self.view.dispatch(self.request)
+
+        self.assertEqual(response.status_code, HTTPStatus.FORBIDDEN)
+
     def test_dispatch_with_unauthenticated_user(self):
         """
         GIVEN: A request with unauthenticated user
